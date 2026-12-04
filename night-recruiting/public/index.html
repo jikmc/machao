@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10131f">
+  <title>夜场招人台 · 招聘管理与短剧工作室</title>
+  <style>
+    :root {
+      --bg: #f4f5f8;
+      --panel: #ffffff;
+      --ink: #171a28;
+      --muted: #74798a;
+      --line: #e8e9ef;
+      --dark: #111522;
+      --purple: #7257f2;
+      --purple-soft: #eeeaff;
+      --orange: #f09a56;
+      --green: #2aab7d;
+      --red: #d85b69;
+      --shadow: 0 18px 50px rgba(32, 26, 77, .08);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; color: var(--ink); background: var(--bg); }
+    button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; border: 0; }
+    .app-shell { min-height: 100vh; display: grid; grid-template-columns: 248px minmax(0, 1fr); }
+    .sidebar { background: var(--dark); color: #fff; padding: 28px 18px; display: flex; flex-direction: column; }
+    .brand { display: flex; gap: 12px; align-items: center; margin: 0 12px 40px; }
+    .brand-mark { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 12px; background: linear-gradient(135deg, #8c74ff, #4d3da9); font-weight: 800; }
+    .brand strong { display: block; font-size: 16px; letter-spacing: .04em; }
+    .brand small { display: block; color: #9196ad; margin-top: 3px; }
+    .side-nav { display: grid; gap: 7px; }
+    .side-nav button { color: #a9adc0; text-align: left; padding: 13px 14px; border-radius: 12px; background: transparent; transition: .2s; }
+    .side-nav button:hover, .side-nav button.active { background: #272b40; color: #fff; }
+    .side-nav button.active { box-shadow: inset 3px 0 var(--purple); }
+    .side-footer { margin-top: auto; padding: 16px 12px 0; color: #898ea3; font-size: 12px; line-height: 1.7; }
+    .side-footer span { color: #d5d7e1; }
+    .main { min-width: 0; padding: 28px clamp(22px, 4vw, 58px) 60px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 30px; }
+    .eyebrow { margin: 0 0 7px; color: var(--purple); font-size: 12px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+    h1, h2, h3, p { margin-top: 0; }
+    h1 { font-size: clamp(27px, 4vw, 42px); line-height: 1.12; letter-spacing: -.04em; margin-bottom: 12px; }
+    h2 { font-size: 22px; letter-spacing: -.025em; margin-bottom: 7px; }
+    h3 { font-size: 16px; margin-bottom: 8px; }
+    .subtle { color: var(--muted); line-height: 1.65; }
+    .status-chip { display: inline-flex; align-items: center; gap: 8px; padding: 9px 12px; border: 1px solid #dfe0e9; border-radius: 999px; color: #555a6d; background: #fff; white-space: nowrap; font-size: 13px; }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 4px #dff5ed; }
+    .hero { background: var(--dark); color: #fff; border-radius: 22px; padding: clamp(24px, 5vw, 48px); position: relative; overflow: hidden; box-shadow: var(--shadow); }
+    .hero:after { content: ""; position: absolute; width: 280px; height: 280px; right: -50px; top: -70px; border-radius: 50%; border: 35px solid rgba(130, 110, 255, .16); box-shadow: 0 0 0 30px rgba(130, 110, 255, .08); }
+    .hero-copy { position: relative; z-index: 1; max-width: 620px; }
+    .hero h1 { max-width: 600px; }
+    .hero p { color: #b8bdd0; max-width: 580px; margin-bottom: 24px; }
+    .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    .btn { padding: 11px 15px; border-radius: 10px; font-weight: 700; transition: transform .15s, box-shadow .15s; }
+    .btn:hover { transform: translateY(-1px); }
+    .btn-primary { color: #fff; background: var(--purple); box-shadow: 0 8px 20px rgba(114, 87, 242, .23); }
+    .btn-soft { color: var(--purple); background: var(--purple-soft); }
+    .btn-ghost { color: #d8dbe7; background: #292d42; }
+    .btn-light { color: var(--ink); background: #fff; }
+    .btn-danger { color: var(--red); background: #fff1f3; }
+    .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin: 22px 0 30px; }
+    .stat-card, .card { background: var(--panel); border: 1px solid var(--line); border-radius: 17px; box-shadow: 0 8px 25px rgba(37, 34, 65, .03); }
+    .stat-card { padding: 18px; }
+    .stat-label { color: var(--muted); font-size: 13px; }
+    .stat-value { font-size: 29px; font-weight: 800; letter-spacing: -.04em; margin: 6px 0 0; }
+    .workspace { min-width: 0; }
+    .tabs { display: flex; gap: 26px; border-bottom: 1px solid var(--line); margin-bottom: 24px; overflow-x: auto; }
+    .tab { color: var(--muted); background: transparent; padding: 0 2px 13px; white-space: nowrap; position: relative; }
+    .tab.active { color: var(--ink); font-weight: 800; }
+    .tab.active:after { content: ""; height: 3px; background: var(--purple); border-radius: 3px; position: absolute; bottom: -1px; left: 0; right: 0; }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .section-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+    .section-head p { margin-bottom: 0; }
+    .grid-2 { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(280px, .8fr); gap: 18px; }
+    .card { padding: 22px; }
+    .job-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 15px; }
+    .job-card { padding: 20px; position: relative; }
+    .job-card .job-icon { width: 42px; height: 42px; display: grid; place-items: center; border-radius: 13px; color: var(--purple); background: var(--purple-soft); margin-bottom: 19px; }
+    .job-card h3 { margin-bottom: 8px; }
+    .job-card p { font-size: 13px; }
+    .job-meta { display: grid; gap: 8px; padding: 14px 0; margin: 13px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); font-size: 13px; }
+    .job-meta div { display: flex; gap: 8px; }
+    .job-meta b { color: var(--ink); min-width: 40px; }
+    .job-meta span { color: var(--muted); }
+    .badge { display: inline-flex; width: fit-content; align-items: center; border-radius: 999px; padding: 5px 8px; background: #e8f8f1; color: #187652; font-size: 11px; font-weight: 800; }
+    .badge.orange { background: #fff2e8; color: #ad5c22; }
+    .badge.red { background: #fff0f2; color: #a83e4b; }
+    .form-grid { display: grid; gap: 14px; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    label { display: grid; gap: 7px; color: #51566a; font-size: 13px; font-weight: 700; }
+    input, select, textarea { width: 100%; border: 1px solid #dfe1e9; border-radius: 10px; background: #fbfbfd; padding: 11px 12px; color: var(--ink); outline: none; transition: border .2s, box-shadow .2s; }
+    textarea { resize: vertical; min-height: 82px; line-height: 1.55; }
+    input:focus, select:focus, textarea:focus { border-color: var(--purple); box-shadow: 0 0 0 3px #eeeaff; }
+    .notice { padding: 12px 14px; border-radius: 11px; background: #fff8ef; color: #8f5e35; font-size: 12px; line-height: 1.6; }
+    .privacy-note { padding: 12px 14px; border-radius: 11px; background: #f2f8ff; color: #426181; font-size: 12px; line-height: 1.6; }
+    .check { display: flex; align-items: flex-start; gap: 9px; font-weight: 500; line-height: 1.55; }
+    .check input { width: 16px; height: 16px; margin-top: 2px; accent-color: var(--purple); }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; min-width: 650px; }
+    th, td { padding: 14px 12px; border-bottom: 1px solid var(--line); text-align: left; font-size: 13px; white-space: nowrap; }
+    th { color: var(--muted); font-size: 12px; font-weight: 700; }
+    td small { color: var(--muted); display: block; margin-top: 4px; }
+    td select { width: auto; min-width: 100px; padding: 7px 9px; background: #fff; }
+    .empty { padding: 36px 10px; text-align: center; color: var(--muted); }
+    .drama-layout { display: grid; grid-template-columns: 310px minmax(0, 1fr); gap: 18px; align-items: start; }
+    .studio-form { position: sticky; top: 20px; }
+    .result-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 17px; }
+    .result-head .actions { justify-content: flex-end; }
+    .shot-grid { display: grid; gap: 13px; }
+    .shot-card { border: 1px solid var(--line); border-radius: 14px; padding: 17px; background: #fff; }
+    .shot-title { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 11px; }
+    .shot-title strong { font-size: 15px; }
+    .shot-title span { font-size: 12px; color: var(--muted); }
+    .shot-visual { color: #5e6373; font-size: 13px; line-height: 1.6; margin-bottom: 13px; }
+    .timeline { display: grid; gap: 7px; margin-bottom: 13px; }
+    .line { display: grid; grid-template-columns: 42px 75px 1fr; gap: 8px; align-items: center; font-size: 12px; }
+    .line .speaker { font-weight: 800; }
+    .speaker.male { color: #3978ce; }
+    .speaker.female { color: #c45686; }
+    .line .time { color: var(--muted); }
+    .line .text { background: #f7f7fa; border-radius: 8px; padding: 8px 9px; white-space: normal; }
+    .prompt-wrap { position: relative; }
+    .prompt-wrap textarea { min-height: 122px; padding-right: 76px; font-size: 12px; color: #565b6b; }
+    .copy-prompt { position: absolute; right: 8px; top: 8px; padding: 6px 8px; border-radius: 7px; color: var(--purple); background: var(--purple-soft); font-size: 11px; font-weight: 700; }
+    .qa-pass { color: #187652; background: #e9f8f2; }
+    .qa-fail { color: #a83e4b; background: #fff0f2; }
+    .toast { position: fixed; right: 24px; bottom: 24px; z-index: 10; color: #fff; background: #202438; padding: 12px 16px; border-radius: 10px; box-shadow: var(--shadow); opacity: 0; transform: translateY(10px); pointer-events: none; transition: .25s; }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .muted-box { border: 1px dashed #d5d7e2; border-radius: 13px; padding: 16px; color: var(--muted); font-size: 13px; line-height: 1.65; }
+    @media (max-width: 1100px) { .job-grid { grid-template-columns: 1fr 1fr; } .drama-layout { grid-template-columns: 1fr; } .studio-form { position: static; } }
+    @media (max-width: 800px) { .app-shell { display: block; } .sidebar { padding: 17px; } .brand { margin-bottom: 17px; } .side-nav { display: flex; overflow-x: auto; } .side-nav button { white-space: nowrap; } .side-footer { display: none; } .main { padding: 22px 16px 45px; } .stats { grid-template-columns: 1fr 1fr; } .grid-2, .job-grid, .form-row { grid-template-columns: 1fr; } .topbar { align-items: flex-start; } .status-chip { font-size: 11px; } }
+    @media (max-width: 480px) { .result-head, .section-head { display: block; } .result-head .actions { justify-content: flex-start; margin-top: 13px; } .hero { border-radius: 16px; } }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand"><div class="brand-mark">夜</div><div><strong>夜场招人台</strong><small>招聘 × 短剧工作室</small></div></div>
+      <nav class="side-nav" aria-label="主导航">
+        <button class="active" data-panel="dashboard">总览</button>
+        <button data-panel="jobs">岗位管理</button>
+        <button data-panel="leads">应聘线索</button>
+        <button data-panel="drama">AI 短剧工作室</button>
+      </nav>
+      <div class="side-footer">本地数据模式<br><span>不连接 MUSE API · 不承诺收入</span></div>
+    </aside>
+    <main class="main">
+      <div class="topbar"><div><p class="eyebrow">NIGHT RECRUITING OS</p><div class="subtle">把岗位说清楚，把内容做扎实。</div></div><div class="status-chip"><span class="status-dot"></span>本地服务正常 · 外部 AI 未接入</div></div>
+      <section class="hero">
+        <div class="hero-copy"><p class="eyebrow" style="color:#a99aff">TRANSPARENT BY DESIGN</p><h1>真实招聘，也可以有好内容。</h1><p>统一管理 18+ 岗位、应聘线索和 10 秒短剧分镜。每条收入说明都保留边界，每个镜头都能在生成前做对白时间轴质检。</p><div class="actions"><button class="btn btn-primary" data-action="go-drama">生成 10 秒短剧</button><button class="btn btn-ghost" data-action="go-leads">录入一条线索</button></div></div>
+      </section>
+      <section class="stats" id="stats"></section>
+      <section class="workspace">
+        <div class="tabs"><button class="tab active" data-panel="dashboard">总览</button><button class="tab" data-panel="jobs">岗位管理</button><button class="tab" data-panel="leads">应聘线索</button><button class="tab" data-panel="drama">AI 短剧工作室</button></div>
+        <section class="panel active" id="panel-dashboard"></section>
+        <section class="panel" id="panel-jobs"></section>
+        <section class="panel" id="panel-leads"></section>
+        <section class="panel" id="panel-drama"></section>
+      </section>
+    </main>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+  <script>
+    const state = { jobs: [], leads: [], stages: [], stats: {}, dramas: [], draft: null };
+    const $ = selector => document.querySelector(selector);
+    const escapeHtml = value => String(value ?? '').replace(/[&<>'"]/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[char]));
+
+    async function api(path, options) {
+      const response = await fetch(path, options);
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(body.error || '请求失败');
+      return body;
+    }
+
+    function toast(message) {
+      const element = $('#toast');
+      element.textContent = message;
+      element.classList.add('show');
+      clearTimeout(window.toastTimer);
+      window.toastTimer = setTimeout(() => element.classList.remove('show'), 2600);
+    }
+
+    function postJson(path, body, method = 'POST') {
+      return api(path, { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    }
+
+    async function loadAll() {
+      try {
+        const [jobs, leads, stats, dramas] = await Promise.all([api('/api/jobs'), api('/api/leads'), api('/api/stats'), api('/api/dramas')]);
+        state.jobs = jobs.jobs; state.leads = leads.leads; state.stages = leads.stages; state.stats = stats; state.dramas = dramas.dramas;
+        renderAll();
+      } catch (error) { toast(error.message); }
+    }
+
+    function renderStats() {
+      const items = [['开放岗位', state.stats.openJobs || 0, '正在招聘'], ['新线索', state.stats.newLeads || 0, '等待联系'], ['跟进中', state.stats.activeLeads || 0, '不含已完成'], ['短剧草稿', state.stats.dramas || 0, '本地保存']];
+      $('#stats').innerHTML = items.map(item => `<div class="stat-card"><div class="stat-label">${item[0]}</div><div class="stat-value">${item[1]}</div><div class="subtle" style="font-size:12px;margin-top:4px">${item[2]}</div></div>`).join('');
+    }
+
+    function jobCard(job) {
+      return `<article class="card job-card"><div class="job-icon">✦</div><span class="badge">18+ 已核验</span><h3 style="margin-top:12px">${escapeHtml(job.title)}</h3><p class="subtle">${escapeHtml(job.responsibilities)}</p><div class="job-meta"><div><b>时段</b><span>${escapeHtml(job.shift)}</span></div><div><b>小费</b><span>日结 · 不保证收入</span></div></div><div class="subtle" style="font-size:11px">${escapeHtml(job.tipsPolicy)}</div></article>`;
+    }
+
+    function renderDashboard() {
+      const latestLeads = state.leads.slice(0, 4);
+      $('#panel-dashboard').innerHTML = `<div class="section-head"><div><h2>今天先看这三件事</h2><p class="subtle">透明岗位信息、及时跟进、可复用内容。</p></div><button class="btn btn-soft" data-panel="jobs">查看全部岗位</button></div><div class="grid-2"><div class="card"><h3>岗位快览</h3><p class="subtle" style="font-size:13px">所有岗位默认要求年满 18 岁，收入说明不使用固定金额承诺。</p><div class="job-grid" style="grid-template-columns:1fr 1fr;margin-top:15px">${state.jobs.slice(0, 4).map(job => `<div style="padding:13px;border:1px solid var(--line);border-radius:12px"><span class="badge">18+</span><strong style="display:block;margin-top:9px;font-size:13px">${escapeHtml(job.title)}</strong><small class="subtle">${escapeHtml(job.shift)}</small></div>`).join('')}</div></div><div class="card"><h3>待跟进线索</h3><p class="subtle" style="font-size:13px">列表只显示脱敏电话，导出同样保持脱敏。</p>${latestLeads.length ? latestLeads.map(lead => `<div style="display:flex;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)"><div><strong style="font-size:13px">${escapeHtml(lead.name)}</strong><small>${escapeHtml(lead.phoneMasked)}</small></div><span class="badge orange">${stageLabel(lead.stage)}</span></div>`).join('') : '<div class="empty">还没有线索，去录入第一条吧。</div>'}</div></div>`;
+    }
+
+    function renderJobs() {
+      $('#panel-jobs').innerHTML = `<div class="section-head"><div><h2>岗位管理</h2><p class="subtle">岗位信息先讲清楚，候选人再决定是否继续了解。</p></div><span class="badge">${state.jobs.length} 个岗位</span></div><div class="job-grid">${state.jobs.map(jobCard).join('')}</div><div class="grid-2" style="margin-top:18px"><div class="card"><h3>新增岗位</h3><p class="subtle" style="font-size:13px">系统会自动写入 18+ 及“不保证收入”说明。</p><form id="job-form" class="form-grid"><div class="form-row"><label>岗位名称<input name="title" required placeholder="例如：现场接待 / 服务生"></label><label>最低年龄<input name="minAge" type="number" min="18" value="18" required></label></div><label>岗位职责<textarea name="responsibilities" required placeholder="写清楚每天需要做什么"></textarea></label><label>工作时段<input name="shift" required placeholder="例如：晚班 19:00–次日 02:00"></label><div class="notice">小费按店内规则日结；实际收入因班次、客流和个人表现而异，不保证收入，不以固定金额承诺。</div><button class="btn btn-primary" type="submit">保存岗位</button></form></div><div class="card"><h3>发布前检查</h3><div class="muted-box">✓ 是否写明年满 18 岁<br>✓ 是否写清工作职责与时段<br>✓ 是否明确小费日结但收入不保证<br>✓ 是否避免“稳赚”“保底”等夸大表述</div></div></div>`;
+    }
+
+    function stageLabel(id) { return (state.stages.find(stage => stage.id === id) || {}).label || id; }
+
+    function renderLeads() {
+      const rows = state.leads.length ? state.leads.map(lead => `<tr><td><strong>${escapeHtml(lead.name)}</strong><small>${new Date(lead.createdAt).toLocaleString('zh-CN')}</small></td><td>${escapeHtml(lead.phoneMasked)}</td><td>${escapeHtml((state.jobs.find(job => job.id === lead.jobId) || {}).title || '未知岗位')}</td><td><select data-lead-stage="${lead.id}">${state.stages.map(stage => `<option value="${stage.id}" ${stage.id === lead.stage ? 'selected' : ''}>${stage.label}</option>`).join('')}</select></td><td>${escapeHtml(lead.notes || '—')}</td></tr>`).join('') : '<tr><td colspan="5"><div class="empty">暂无线索</div></td></tr>';
+      $('#panel-leads').innerHTML = `<div class="section-head"><div><h2>应聘线索</h2><p class="subtle">按阶段跟进，联系方式默认只在录入时接收、列表与导出均脱敏。</p></div><button class="btn btn-soft" data-action="export-leads">导出脱敏 CSV</button></div><div class="grid-2"><div class="card"><div class="table-wrap"><table><thead><tr><th>姓名</th><th>联系方式</th><th>意向岗位</th><th>阶段</th><th>备注</th></tr></thead><tbody>${rows}</tbody></table></div></div><div class="card"><h3>录入应聘线索</h3><p class="subtle" style="font-size:13px">只收集招聘联系所需信息，不在浏览器展示完整手机号。</p><form id="lead-form" class="form-grid"><label>姓名<input name="name" required maxlength="40" placeholder="可填写称呼"></label><label>联系方式<input name="phone" required maxlength="24" placeholder="手机号或其他联系方式"></label><label>意向岗位<select name="jobId" required>${state.jobs.map(job => `<option value="${job.id}">${escapeHtml(job.title)}</option>`).join('')}</select></label><label>备注<textarea name="notes" maxlength="500" placeholder="可记录可面试时间、来源等"></textarea></label><label class="check"><input type="checkbox" name="privacyConsent" required><span>我已获得应聘者授权，联系方式仅用于招聘联系，并会按需要保存。</span></label><button class="btn btn-primary" type="submit">保存线索</button></form><div class="privacy-note" style="margin-top:13px">隐私保护：接口返回、页面列表和 CSV 导出均不会包含完整联系方式。</div></div></div>`;
+    }
+
+    function dramaForm() {
+      return `<div class="card studio-form"><h3>生成短剧脚本</h3><p class="subtle" style="font-size:13px">使用本地模板生成，不调用、不假设 MUSE API 已接通。</p><form id="drama-form" class="form-grid"><label>短剧标题<input name="title" value="今晚，把机会说清楚" required></label><label>关联岗位<select name="jobId">${state.jobs.map(job => `<option value="${job.id}">${escapeHtml(job.title)}</option>`).join('')}</select></label><label>场景<input name="setting" value="城市夜景门店入口"></label><label>风格<input name="tone" value="真实、克制、有一点反差"></label><label>核心钩子<textarea name="hook">不夸收入，先把工作内容和规则讲明白。</textarea></label><label>镜头数量<select name="sceneCount"><option value="6" selected>6 段 · 60 秒</option><option value="5">5 段 · 50 秒</option><option value="4">4 段 · 40 秒</option><option value="3">3 段 · 30 秒</option></select></label><button class="btn btn-primary" type="submit">生成脚本与分镜</button></form><div class="notice" style="margin-top:14px">提示词会明确男声、女声、0–10 秒时间轴，并禁止额外对白。生成后可逐段复制给 MUSE。</div></div>`;
+    }
+
+    function renderDrama() {
+      $('#panel-drama').innerHTML = `<div class="section-head"><div><h2>AI 短剧工作室</h2><p class="subtle">本地可控模板 + MUSE 手动复制工作流。</p></div><span class="status-chip"><span class="status-dot"></span>模板模式</span></div><div class="drama-layout">${dramaForm()}<div class="card" id="drama-result">${state.draft ? renderDramaResultMarkup(state.draft) : '<div class="empty"><h3>还没有短剧草稿</h3><p>填写左侧信息，生成 10 秒分镜和男女声对白时间轴。</p></div>'}</div></div>`;
+    }
+
+    function renderDramaResultMarkup(drama) {
+      const qa = drama.qa || { ok: false, summary: '尚未质检' };
+      return `<div class="result-head"><div><h3>${escapeHtml(drama.title)}</h3><p class="subtle" style="font-size:12px">${escapeHtml(drama.jobTitle)} · ${drama.shots.length * 10} 秒 · ${qa.ok ? '时间轴已通过' : '需要修改'}</p></div><div class="actions"><span class="badge ${qa.ok ? 'qa-pass' : 'qa-fail'}">${qa.ok ? 'QA PASS' : 'QA CHECK'}</span><button class="btn btn-soft" data-action="save-drama">保存草稿</button><button class="btn btn-light" data-action="export-drama">导出 Markdown</button></div></div><div class="muted-box" style="margin-bottom:15px">${escapeHtml(qa.summary)} ${qa.issues && qa.issues.length ? escapeHtml(qa.issues.join('；')) : '每段不超过两句，男声与女声不重叠。'} </div><div class="shot-grid">${drama.shots.map((shot, index) => `<article class="shot-card"><div class="shot-title"><strong>第 ${index + 1} 段 · 10 秒</strong><span>${escapeHtml(shot.camera)}</span></div><div class="shot-visual">${escapeHtml(shot.visual)}</div><div class="timeline">${shot.dialogueTimeline.map(line => `<div class="line"><span class="speaker ${line.speaker === '男声' ? 'male' : 'female'}">${line.speaker}</span><span class="time">${line.start}–${line.end}s</span><span class="text">${escapeHtml(line.text)}</span></div>`).join('')}</div><div class="prompt-wrap"><textarea readonly id="prompt-${index}">${escapeHtml(shot.musePrompt)}</textarea><button class="copy-prompt" data-copy-shot="${index}">复制提示词</button></div></article>`).join('')}</div>`;
+    }
+
+    function renderAll() { renderStats(); renderDashboard(); renderJobs(); renderLeads(); renderDrama(); }
+
+    function switchPanel(panel) {
+      document.querySelectorAll('[data-panel]').forEach(button => button.classList.toggle('active', button.dataset.panel === panel));
+      document.querySelectorAll('.panel').forEach(element => element.classList.toggle('active', element.id === `panel-${panel}`));
+      if (panel === 'leads') document.querySelector('#panel-leads')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function downloadFile(name, content, type) {
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(new Blob([content], { type })); link.download = name; link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    }
+
+    function dramaMarkdown(drama) {
+      return [`# ${drama.title}`, '', `关联岗位：${drama.jobTitle}`, `模式：本地模板生成，MUSE 需手动复制提示词（API 未接入）`, '', `## 时间轴质检`, drama.qa.summary, '', ...drama.shots.map((shot, index) => [`## 第 ${index + 1} 段 · 10 秒`, shot.visual, '', ...shot.dialogueTimeline.map(line => `- ${line.start}–${line.end}s ${line.speaker}：${line.text}`), '', '### MUSE 分镜提示词', shot.musePrompt, ''].join('\n'))].join('\n');
+    }
+
+    document.addEventListener('click', async event => {
+      const panelButton = event.target.closest('[data-panel]');
+      if (panelButton) { switchPanel(panelButton.dataset.panel); return; }
+      const action = event.target.closest('[data-action]')?.dataset.action;
+      if (action === 'go-drama') switchPanel('drama');
+      if (action === 'go-leads') switchPanel('leads');
+      if (action === 'save-drama' && state.draft) {
+        try { await postJson('/api/dramas', state.draft); await loadAll(); state.draft = state.dramas[0] || state.draft; renderDrama(); toast('短剧草稿已保存'); } catch (error) { toast(error.message); }
+      }
+      if (action === 'export-drama' && state.draft) { downloadFile(`${state.draft.title || '短剧分镜'}.md`, dramaMarkdown(state.draft), 'text/markdown;charset=utf-8'); toast('已导出 Markdown，可手动复制给 MUSE'); }
+      if (action === 'export-leads') {
+        try { const response = await fetch('/api/leads/export.csv'); downloadFile('应聘线索-脱敏.csv', await response.text(), 'text/csv;charset=utf-8'); toast('已导出脱敏 CSV'); } catch (error) { downloadFile('应聘线索-脱敏.csv', ['姓名,联系方式（脱敏）,岗位,阶段,备注', ...state.leads.map(lead => [lead.name, lead.phoneMasked, lead.jobId, stageLabel(lead.stage), lead.notes].map(value => `"${String(value || '').replace(/"/g, '""')}"`).join(','))].join('\n'), 'text/csv;charset=utf-8'); toast('服务不可用，已使用页面数据导出'); }
+      }
+      const copyButton = event.target.closest('[data-copy-shot]');
+      if (copyButton && state.draft) { const text = state.draft.shots[Number(copyButton.dataset.copyShot)].musePrompt; try { await navigator.clipboard.writeText(text); toast('提示词已复制'); } catch (error) { toast('浏览器未允许自动复制，请手动复制文本框'); } }
+    });
+
+    document.addEventListener('submit', async event => {
+      if (event.target.id === 'job-form') {
+        event.preventDefault(); const form = new FormData(event.target);
+        try { await postJson('/api/jobs', Object.fromEntries(form)); await loadAll(); switchPanel('jobs'); toast('岗位已保存'); } catch (error) { toast(error.message); }
+      }
+      if (event.target.id === 'lead-form') {
+        event.preventDefault(); const form = new FormData(event.target);
+        try { await postJson('/api/leads', { ...Object.fromEntries(form), privacyConsent: form.get('privacyConsent') === 'on' }); await loadAll(); switchPanel('leads'); toast('线索已保存，电话已按隐私规则保护'); } catch (error) { toast(error.message); }
+      }
+      if (event.target.id === 'drama-form') {
+        event.preventDefault(); const form = new FormData(event.target);
+        try { const response = await postJson('/api/dramas/generate', Object.fromEntries(form)); state.draft = response.drama; $('#drama-result').innerHTML = renderDramaResultMarkup(state.draft); toast('已生成本地模板脚本与时间轴'); } catch (error) { toast(error.message); }
+      }
+    });
+
+    document.addEventListener('change', async event => {
+      const select = event.target.closest('[data-lead-stage]');
+      if (!select) return;
+      try { await postJson(`/api/leads/${select.dataset.leadStage}`, { stage: select.value }, 'PATCH'); await loadAll(); toast('线索阶段已更新'); } catch (error) { toast(error.message); }
+    });
+
+    loadAll();
+  </script>
+</body>
+</html>

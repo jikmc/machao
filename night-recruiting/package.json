@@ -1,0 +1,14 @@
+{
+  "name": "night-recruiting-studio",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Chinese night venue recruiting and AI short-drama planning workspace",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
