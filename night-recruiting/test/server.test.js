@@ -63,6 +63,48 @@ test('短剧生成包含六段十秒镜头且时间轴通过质检', async () =>
     assert.equal(body.drama.shots.length, 6);
     assert.ok(body.drama.shots.every(shot => shot.durationSeconds === 10));
     assert.equal(body.drama.qa.ok, true);
+    assert.deepEqual(Object.keys(body.drama.workflow), ['script', 'shots', 'review']);
+    assert.equal(body.drama.workflow.script.status, 'in_progress');
+    assert.equal(body.drama.workflow.shots.status, 'pending');
+    assert.ok(body.drama.shots.every(shot => shot.dialogueTimeline.every(line => line.subtitle === line.text)));
+  });
+});
+
+test('制作协作接口提供三负责人和人物素材检索结果', async () => {
+  await withServer(async baseUrl => {
+    const response = await fetch(`${baseUrl}/api/workflow/roles`);
+    const body = await response.json();
+    assert.equal(response.status, 200);
+    assert.deepEqual(body.roles.map(role => role.id), ['script', 'shots', 'review']);
+    assert.equal(body.characterMaterials.length, 3);
+    assert.ok(body.characterMaterials.every(material => material.status === '需补充'));
+  });
+});
+
+test('保存短剧后可以更新审核负责人状态', async () => {
+  await withServer(async baseUrl => {
+    const generated = await fetch(`${baseUrl}/api/dramas/generate`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ title: 'KTV直播间招聘', scriptOwner: 'A', shotOwner: 'B', reviewOwner: 'C' })
+    });
+    const draft = (await generated.json()).drama;
+    const savedResponse = await fetch(`${baseUrl}/api/dramas`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ drama: draft })
+    });
+    const saved = (await savedResponse.json()).drama;
+    const updatedResponse = await fetch(`${baseUrl}/api/dramas/${saved.id}/workflow`, {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ stage: 'review', status: 'approved' })
+    });
+    const updated = (await updatedResponse.json()).drama;
+    assert.equal(updatedResponse.status, 200);
+    assert.equal(updated.workflow.review.owner, 'C');
+    assert.equal(updated.workflow.review.status, 'approved');
+    assert.equal(updated.production.status, 'ready');
   });
 });
 

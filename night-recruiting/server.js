@@ -16,7 +16,55 @@ const STAGES = [
   { id: 'rejected', label: '暂不合适' }
 ];
 
+const WORKFLOW_ROLES = [
+  { id: 'script', label: '剧本负责人', responsibility: '负责招聘口径、人物关系、对白和故事节奏。' },
+  { id: 'shots', label: '镜头负责人', responsibility: '负责 KTV 场景、人物素材、镜头调度和字幕呈现。' },
+  { id: 'review', label: '审核负责人', responsibility: '负责 18+、隐私、收入边界、字幕和时间轴质检。' }
+];
+
+const WORKFLOW_STATUSES = [
+  { id: 'pending', label: '待处理' },
+  { id: 'in_progress', label: '进行中' },
+  { id: 'approved', label: '已通过' },
+  { id: 'needs_changes', label: '需修改' }
+];
+
+const CHARACTER_MATERIALS = [
+  { id: 'manager', label: 'KTV 夜场经理', kind: '角色', source: '仓库未发现可复用图片或视频', status: '需补充', guidance: '明确成年、职业着装、KTV 前台或包厢内出镜。' },
+  { id: 'candidate', label: '成年求职者', kind: '角色', source: '仓库未发现可复用图片或视频', status: '需补充', guidance: '明确成年、自然咨询岗位，不使用暧昧或夸张表演。' },
+  { id: 'venue', label: 'KTV 店内环境', kind: '场景', source: '仓库未发现可复用图片或视频', status: '需补充', guidance: '前台、包厢、点歌屏、走廊，保持同一门店视觉连续。' }
+];
+
 const DEFAULT_TIPS_POLICY = '小费按店内规则日结；实际收入因班次、客流和个人表现而异，不保证收入，不以固定金额承诺。';
+
+function createWorkflow(input = {}) {
+  const owners = {
+    script: cleanString(input.scriptOwner, 80) || '剧本负责人',
+    shots: cleanString(input.shotOwner, 80) || '镜头负责人',
+    review: cleanString(input.reviewOwner, 80) || '审核负责人'
+  };
+  return WORKFLOW_ROLES.reduce((workflow, role, index) => {
+    workflow[role.id] = {
+      owner: owners[role.id],
+      status: index === 0 ? 'in_progress' : 'pending',
+      updatedAt: new Date().toISOString()
+    };
+    return workflow;
+  }, {});
+}
+
+function normalizeWorkflow(workflow, fallbackInput = {}) {
+  const fallback = createWorkflow(fallbackInput);
+  return WORKFLOW_ROLES.reduce((result, role) => {
+    const value = workflow && typeof workflow[role.id] === 'object' ? workflow[role.id] : {};
+    result[role.id] = {
+      owner: cleanString(value.owner, 80) || fallback[role.id].owner,
+      status: WORKFLOW_STATUSES.some(status => status.id === value.status) ? value.status : fallback[role.id].status,
+      updatedAt: cleanString(value.updatedAt, 40) || fallback[role.id].updatedAt
+    };
+    return result;
+  }, {});
+}
 
 const DEFAULT_JOBS = [
   {
@@ -188,9 +236,9 @@ function checkTimeline(shots) {
 function buildDrama(input, store) {
   const title = cleanString(input.title, 80) || '今晚，把机会说清楚';
   const job = findJob(store, input.jobId) || store.jobs[0];
-  const setting = cleanString(input.setting, 100) || '城市夜景门店入口';
-  const tone = cleanString(input.tone, 40) || '真实、克制、有一点反差';
-  const hook = cleanString(input.hook, 120) || '不夸收入，先把工作内容和规则讲明白。';
+  const setting = cleanString(input.setting, 100) || 'KTV 前台、包厢和点歌屏组成的竖屏直播间场景';
+  const tone = cleanString(input.tone, 40) || '真实、快节奏、像直播间切片但不低俗';
+  const hook = cleanString(input.hook, 120) || '把 KTV 里的真实工作、排班和结算规则拍给应聘者看。';
   const requestedCount = Number(input.sceneCount);
   const sceneCount = Number.isInteger(requestedCount) ? Math.min(6, Math.max(3, requestedCount)) : 6;
   const pairTemplates = [
@@ -205,8 +253,8 @@ function buildDrama(input, store) {
     const pair = pairTemplates[index % pairTemplates.length];
     const shotNumber = index + 1;
     const timeline = [
-      { speaker: index % 2 === 0 ? '男声' : '女声', start: 1.5, end: 4.2, text: pair[0] },
-      { speaker: index % 2 === 0 ? '女声' : '男声', start: 5.0, end: 8.7, text: pair[1] }
+      { speaker: index % 2 === 0 ? '男声' : '女声', start: 1.5, end: 4.2, text: pair[0], subtitle: pair[0] },
+      { speaker: index % 2 === 0 ? '女声' : '男声', start: 5.0, end: 8.7, text: pair[1], subtitle: pair[1] }
     ];
     const visual = index === 0
       ? `人物在${setting}自然入画，先展示环境和岗位海报，再切到两人保持安全距离的对话。`
@@ -215,7 +263,7 @@ function buildDrama(input, store) {
       `第${shotNumber}段，时长严格 10 秒。${visual}`,
       `风格：${tone}。主题：${title}。核心信息：${hook}`,
       `仅允许两句对白：${timeline[0].start}–${timeline[0].end} 秒仅${timeline[0].speaker}说“${timeline[0].text}”；${timeline[1].start}–${timeline[1].end} 秒仅${timeline[1].speaker}说“${timeline[1].text}”。两句不得重叠。`,
-      '对白之外保留停顿和表情表演；禁止增加台词、旁白、背景笑声、背景音乐、字幕和水印。保持人物五官、服装、音色与场景连续。MUSE 未接入 API，本提示词需手动复制使用。'
+      '对白之外保留停顿和表情表演；必须生成逐句同步的简体中文字幕，白字黑边、底部安全区、无乱码和漂移；禁止增加台词、旁白、背景笑声、夸大收入、暧昧动作和水印。保持人物五官、服装、音色与场景连续。外部视频 API 未接入，本提示词需手动复制到本地视频工具使用。'
     ].join(' ');
     return {
       id: `shot-${shotNumber}`,
@@ -237,6 +285,9 @@ function buildDrama(input, store) {
     hook,
     source: 'local-template',
     apiConnected: false,
+    workflow: createWorkflow(input),
+    characterMaterials: CHARACTER_MATERIALS,
+    production: { generator: 'LocModel desktop', status: 'not_started', note: '本地电脑执行，不假设外部视频 API 已接通。' },
     shots,
     qa: checkTimeline(shots),
     createdAt: new Date().toISOString()
@@ -293,6 +344,7 @@ function createServer(options = {}) {
       const store = readStore(dataFile);
       if (request.method === 'GET' && requestUrl.pathname === '/api/jobs') return sendJson(response, 200, { jobs: store.jobs });
       if (request.method === 'GET' && requestUrl.pathname === '/api/leads') return sendJson(response, 200, { leads: store.leads.map(redactLead), stages: STAGES });
+      if (request.method === 'GET' && requestUrl.pathname === '/api/workflow/roles') return sendJson(response, 200, { roles: WORKFLOW_ROLES, statuses: WORKFLOW_STATUSES, characterMaterials: CHARACTER_MATERIALS });
       if (request.method === 'GET' && requestUrl.pathname === '/api/stats') {
         return sendJson(response, 200, {
           openJobs: store.jobs.filter(job => job.status === 'open').length,
@@ -309,6 +361,27 @@ function createServer(options = {}) {
         const dramaId = requestUrl.pathname.split('/').pop();
         const drama = store.dramas.find(item => item.id === dramaId);
         return drama ? sendJson(response, 200, drama) : sendJson(response, 404, { error: '短剧草稿不存在' });
+      }
+
+      if (request.method === 'PATCH' && requestUrl.pathname.match(/^\/api\/dramas\/[^/]+\/workflow$/)) {
+        const dramaId = requestUrl.pathname.split('/')[3];
+        const body = await readBody(request);
+        const drama = store.dramas.find(item => item.id === dramaId);
+        if (!drama) return sendJson(response, 404, { error: '短剧草稿不存在' });
+        const stage = cleanString(body.stage, 20);
+        if (!WORKFLOW_ROLES.some(role => role.id === stage)) return sendJson(response, 400, { error: '无效的协作阶段' });
+        const status = cleanString(body.status, 20);
+        if (!WORKFLOW_STATUSES.some(item => item.id === status)) return sendJson(response, 400, { error: '无效的协作状态' });
+        const owner = cleanString(body.owner, 80);
+        drama.workflow = normalizeWorkflow(drama.workflow);
+        drama.workflow[stage] = {
+          owner: owner || drama.workflow[stage].owner,
+          status,
+          updatedAt: new Date().toISOString()
+        };
+        if (stage === 'review' && status === 'approved') drama.production = { ...(drama.production || {}), generator: 'LocModel desktop', status: 'ready', note: '审核负责人已通过，可在本地电脑执行视频制作。' };
+        writeStore(dataFile, store);
+        return sendJson(response, 200, { drama });
       }
 
       if (request.method === 'POST' && requestUrl.pathname === '/api/jobs') {
@@ -381,7 +454,15 @@ function createServer(options = {}) {
         const drama = body.drama || body;
         const qa = checkTimeline(drama.shots);
         if (!qa.ok) return sendJson(response, 400, { error: '时间轴质检未通过', qa });
-        const saved = { ...drama, id: drama.id || crypto.randomUUID(), qa, savedAt: new Date().toISOString() };
+        const saved = {
+          ...drama,
+          id: drama.id || crypto.randomUUID(),
+          qa,
+          workflow: normalizeWorkflow(drama.workflow),
+          characterMaterials: Array.isArray(drama.characterMaterials) ? drama.characterMaterials : CHARACTER_MATERIALS,
+          production: drama.production || { generator: 'LocModel desktop', status: 'not_started', note: '本地电脑执行，不假设外部视频 API 已接通。' },
+          savedAt: new Date().toISOString()
+        };
         store.dramas = [saved, ...store.dramas.filter(item => item.id !== saved.id)].slice(0, 50);
         writeStore(dataFile, store);
         return sendJson(response, 201, { drama: saved });
@@ -400,4 +481,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { createServer, checkTimeline, buildDrama, maskPhone, DEFAULT_JOBS, STAGES };
+module.exports = { createServer, checkTimeline, buildDrama, maskPhone, DEFAULT_JOBS, STAGES, WORKFLOW_ROLES, WORKFLOW_STATUSES, CHARACTER_MATERIALS, normalizeWorkflow };

@@ -144,6 +144,7 @@
         <button data-panel="jobs">岗位管理</button>
         <button data-panel="leads">应聘线索</button>
         <button data-panel="drama">AI 短剧工作室</button>
+        <button data-panel="workflow">制作协作</button>
       </nav>
       <div class="side-footer">本地数据模式<br><span>不连接 MUSE API · 不承诺收入</span></div>
     </aside>
@@ -154,17 +155,18 @@
       </section>
       <section class="stats" id="stats"></section>
       <section class="workspace">
-        <div class="tabs"><button class="tab active" data-panel="dashboard">总览</button><button class="tab" data-panel="jobs">岗位管理</button><button class="tab" data-panel="leads">应聘线索</button><button class="tab" data-panel="drama">AI 短剧工作室</button></div>
+        <div class="tabs"><button class="tab active" data-panel="dashboard">总览</button><button class="tab" data-panel="jobs">岗位管理</button><button class="tab" data-panel="leads">应聘线索</button><button class="tab" data-panel="drama">AI 短剧工作室</button><button class="tab" data-panel="workflow">制作协作</button></div>
         <section class="panel active" id="panel-dashboard"></section>
         <section class="panel" id="panel-jobs"></section>
         <section class="panel" id="panel-leads"></section>
         <section class="panel" id="panel-drama"></section>
+        <section class="panel" id="panel-workflow"></section>
       </section>
     </main>
   </div>
   <div class="toast" id="toast" role="status"></div>
   <script>
-    const state = { jobs: [], leads: [], stages: [], stats: {}, dramas: [], draft: null };
+    const state = { jobs: [], leads: [], stages: [], stats: {}, dramas: [], draft: null, workflow: { roles: [], statuses: [], characterMaterials: [] } };
     const $ = selector => document.querySelector(selector);
     const escapeHtml = value => String(value ?? '').replace(/[&<>'"]/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[char]));
 
@@ -189,8 +191,9 @@
 
     async function loadAll() {
       try {
-        const [jobs, leads, stats, dramas] = await Promise.all([api('/api/jobs'), api('/api/leads'), api('/api/stats'), api('/api/dramas')]);
+        const [jobs, leads, stats, dramas, workflow] = await Promise.all([api('/api/jobs'), api('/api/leads'), api('/api/stats'), api('/api/dramas'), api('/api/workflow/roles')]);
         state.jobs = jobs.jobs; state.leads = leads.leads; state.stages = leads.stages; state.stats = stats; state.dramas = dramas.dramas;
+        state.workflow = workflow;
         renderAll();
       } catch (error) { toast(error.message); }
     }
@@ -221,7 +224,15 @@
     }
 
     function dramaForm() {
-      return `<div class="card studio-form"><h3>生成短剧脚本</h3><p class="subtle" style="font-size:13px">使用本地模板生成，不调用、不假设 MUSE API 已接通。</p><form id="drama-form" class="form-grid"><label>短剧标题<input name="title" value="今晚，把机会说清楚" required></label><label>关联岗位<select name="jobId">${state.jobs.map(job => `<option value="${job.id}">${escapeHtml(job.title)}</option>`).join('')}</select></label><label>场景<input name="setting" value="城市夜景门店入口"></label><label>风格<input name="tone" value="真实、克制、有一点反差"></label><label>核心钩子<textarea name="hook">不夸收入，先把工作内容和规则讲明白。</textarea></label><label>镜头数量<select name="sceneCount"><option value="6" selected>6 段 · 60 秒</option><option value="5">5 段 · 50 秒</option><option value="4">4 段 · 40 秒</option><option value="3">3 段 · 30 秒</option></select></label><button class="btn btn-primary" type="submit">生成脚本与分镜</button></form><div class="notice" style="margin-top:14px">提示词会明确男声、女声、0–10 秒时间轴，并禁止额外对白。生成后可逐段复制给 MUSE。</div></div>`;
+      return `<div class="card studio-form"><h3>生成短剧脚本</h3><p class="subtle" style="font-size:13px">使用本地模板生成，不调用、不假设外部视频 API 已接通。</p><form id="drama-form" class="form-grid"><label>短剧标题<input name="title" value="今晚，把机会说清楚" required></label><label>关联岗位<select name="jobId">${state.jobs.map(job => `<option value="${job.id}">${escapeHtml(job.title)}</option>`).join('')}</select></label><label>场景<input name="setting" value="KTV 前台、包厢和点歌屏组成的竖屏直播间场景"></label><label>风格<input name="tone" value="真实、快节奏、像直播间切片但不低俗"></label><label>核心钩子<textarea name="hook">把 KTV 里的真实工作、排班和结算规则拍给应聘者看。</textarea></label><label>镜头数量<select name="sceneCount"><option value="6" selected>6 段 · 60 秒</option><option value="5">5 段 · 50 秒</option><option value="4">4 段 · 40 秒</option><option value="3">3 段 · 30 秒</option></select></label><label>剧本负责人<input name="scriptOwner" value="剧本负责人"></label><label>镜头负责人<input name="shotOwner" value="镜头负责人"></label><label>审核负责人<input name="reviewOwner" value="审核负责人"></label><button class="btn btn-primary" type="submit">生成脚本与分镜</button></form><div class="notice" style="margin-top:14px">提示词会明确男声、女声、0–10 秒时间轴和逐句同步中文字幕；生成后可导出，手动复制到本地视频工具。</div></div>`;
+    }
+
+    function workflowStatusLabel(id) { return (state.workflow.statuses.find(status => status.id === id) || {}).label || id; }
+
+    function workflowMarkup(drama) {
+      const saved = state.dramas.some(item => item.id === drama.id);
+      const workflow = drama.workflow || {};
+      return `<div class="card" style="margin-bottom:15px"><div class="section-head"><div><h3>三负责人协作流</h3><p class="subtle" style="font-size:12px">${saved ? '保存后的草稿可在这里更新状态。' : '保存草稿后可更新状态。'}</p></div><span class="badge">LocModel 本地制作</span></div><div class="grid-2">${state.workflow.roles.map(role => { const item = workflow[role.id] || {}; return `<div class="muted-box"><strong>${escapeHtml(role.label)}</strong><small style="display:block;margin-top:5px">负责人：${escapeHtml(item.owner || role.label)}</small><small style="display:block;margin-top:3px">${escapeHtml(role.responsibility)}</small><select ${saved ? '' : 'disabled'} data-workflow-drama="${escapeHtml(drama.id)}" data-workflow-stage="${role.id}" style="margin-top:10px;width:100%">${state.workflow.statuses.map(status => `<option value="${status.id}" ${status.id === item.status ? 'selected' : ''}>${status.label}</option>`).join('')}</select></div>`; }).join('')}</div></div>`;
     }
 
     function renderDrama() {
@@ -230,10 +241,17 @@
 
     function renderDramaResultMarkup(drama) {
       const qa = drama.qa || { ok: false, summary: '尚未质检' };
-      return `<div class="result-head"><div><h3>${escapeHtml(drama.title)}</h3><p class="subtle" style="font-size:12px">${escapeHtml(drama.jobTitle)} · ${drama.shots.length * 10} 秒 · ${qa.ok ? '时间轴已通过' : '需要修改'}</p></div><div class="actions"><span class="badge ${qa.ok ? 'qa-pass' : 'qa-fail'}">${qa.ok ? 'QA PASS' : 'QA CHECK'}</span><button class="btn btn-soft" data-action="save-drama">保存草稿</button><button class="btn btn-light" data-action="export-drama">导出 Markdown</button></div></div><div class="muted-box" style="margin-bottom:15px">${escapeHtml(qa.summary)} ${qa.issues && qa.issues.length ? escapeHtml(qa.issues.join('；')) : '每段不超过两句，男声与女声不重叠。'} </div><div class="shot-grid">${drama.shots.map((shot, index) => `<article class="shot-card"><div class="shot-title"><strong>第 ${index + 1} 段 · 10 秒</strong><span>${escapeHtml(shot.camera)}</span></div><div class="shot-visual">${escapeHtml(shot.visual)}</div><div class="timeline">${shot.dialogueTimeline.map(line => `<div class="line"><span class="speaker ${line.speaker === '男声' ? 'male' : 'female'}">${line.speaker}</span><span class="time">${line.start}–${line.end}s</span><span class="text">${escapeHtml(line.text)}</span></div>`).join('')}</div><div class="prompt-wrap"><textarea readonly id="prompt-${index}">${escapeHtml(shot.musePrompt)}</textarea><button class="copy-prompt" data-copy-shot="${index}">复制提示词</button></div></article>`).join('')}</div>`;
+      return `<div class="result-head"><div><h3>${escapeHtml(drama.title)}</h3><p class="subtle" style="font-size:12px">${escapeHtml(drama.jobTitle)} · ${drama.shots.length * 10} 秒 · ${qa.ok ? '时间轴已通过' : '需要修改'}</p></div><div class="actions"><span class="badge ${qa.ok ? 'qa-pass' : 'qa-fail'}">${qa.ok ? 'QA PASS' : 'QA CHECK'}</span><button class="btn btn-soft" data-action="save-drama">保存草稿</button><button class="btn btn-light" data-action="export-drama">导出 Markdown</button></div></div><div class="muted-box" style="margin-bottom:15px">${escapeHtml(qa.summary)} ${qa.issues && qa.issues.length ? escapeHtml(qa.issues.join('；')) : '每段不超过两句，男声与女声不重叠；字幕按对白逐句生成。'} </div>${workflowMarkup(drama)}<div class="shot-grid">${drama.shots.map((shot, index) => `<article class="shot-card"><div class="shot-title"><strong>第 ${index + 1} 段 · 10 秒</strong><span>${escapeHtml(shot.camera)}</span></div><div class="shot-visual">${escapeHtml(shot.visual)}</div><div class="timeline">${shot.dialogueTimeline.map(line => `<div class="line"><span class="speaker ${line.speaker === '男声' ? 'male' : 'female'}">${line.speaker}</span><span class="time">${line.start}–${line.end}s</span><span class="text">${escapeHtml(line.text)}</span></div>`).join('')}</div><div class="prompt-wrap"><textarea readonly id="prompt-${index}">${escapeHtml(shot.musePrompt)}</textarea><button class="copy-prompt" data-copy-shot="${index}">复制提示词</button></div></article>`).join('')}</div>`;
     }
 
-    function renderAll() { renderStats(); renderDashboard(); renderJobs(); renderLeads(); renderDrama(); }
+    function renderWorkflow() {
+      const roles = state.workflow.roles || [];
+      const materials = state.workflow.characterMaterials || [];
+      const latest = state.dramas.slice(0, 5);
+      $('#panel-workflow').innerHTML = `<div class="section-head"><div><h2>制作协作</h2><p class="subtle">剧本、镜头、审核各由一名负责人管理；没有仓库人物素材时，明确标记为需补充。</p></div><span class="status-chip"><span class="status-dot"></span>本地流程</span></div><div class="grid-2">${roles.map(role => `<div class="card"><span class="badge">${escapeHtml(role.label)}</span><h3 style="margin-top:12px">负责人待确认</h3><p class="subtle">${escapeHtml(role.responsibility)}</p></div>`).join('')}</div><div class="card" style="margin-top:18px"><div class="section-head"><div><h3>人物与场景素材检索</h3><p class="subtle" style="font-size:12px">已检索当前仓库，没有发现可直接复用的人物图片或视频文件。</p></div><span class="badge orange">需补充</span></div><div class="job-grid">${materials.map(material => `<div class="muted-box"><strong>${escapeHtml(material.label)}</strong><small style="display:block;margin-top:5px">${escapeHtml(material.kind)} · ${escapeHtml(material.status)}</small><small style="display:block;margin-top:5px">${escapeHtml(material.guidance)}</small></div>`).join('')}</div></div><div class="card" style="margin-top:18px"><h3>已保存短剧</h3>${latest.length ? latest.map(drama => { const review = (drama.workflow || {}).review || {}; return `<div style="display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)"><div><strong>${escapeHtml(drama.title)}</strong><small style="display:block">${escapeHtml(drama.jobTitle || '')} · ${drama.shots?.length || 0} 段镜头</small></div><span class="badge ${review.status === 'approved' ? 'qa-pass' : 'orange'}">审核：${escapeHtml(workflowStatusLabel(review.status || 'pending'))}</span></div>`; }).join('') : '<div class="empty">还没有保存的短剧草稿。</div>'}</div>`;
+    }
+
+    function renderAll() { renderStats(); renderDashboard(); renderJobs(); renderLeads(); renderDrama(); renderWorkflow(); }
 
     function switchPanel(panel) {
       document.querySelectorAll('[data-panel]').forEach(button => button.classList.toggle('active', button.dataset.panel === panel));
@@ -248,7 +266,8 @@
     }
 
     function dramaMarkdown(drama) {
-      return [`# ${drama.title}`, '', `关联岗位：${drama.jobTitle}`, `模式：本地模板生成，MUSE 需手动复制提示词（API 未接入）`, '', `## 时间轴质检`, drama.qa.summary, '', ...drama.shots.map((shot, index) => [`## 第 ${index + 1} 段 · 10 秒`, shot.visual, '', ...shot.dialogueTimeline.map(line => `- ${line.start}–${line.end}s ${line.speaker}：${line.text}`), '', '### MUSE 分镜提示词', shot.musePrompt, ''].join('\n'))].join('\n');
+      const workflow = drama.workflow || {};
+      return [`# ${drama.title}`, '', `关联岗位：${drama.jobTitle}`, `模式：本地模板生成，LocModel 需在电脑上手动执行（外部 API 未接入）`, '', '## 三负责人', `- 剧本负责人：${workflow.script?.owner || '待确认'}（${workflowStatusLabel(workflow.script?.status || 'pending')}）`, `- 镜头负责人：${workflow.shots?.owner || '待确认'}（${workflowStatusLabel(workflow.shots?.status || 'pending')}）`, `- 审核负责人：${workflow.review?.owner || '待确认'}（${workflowStatusLabel(workflow.review?.status || 'pending')}）`, '', `## 时间轴质检`, drama.qa.summary, '', ...drama.shots.map((shot, index) => [`## 第 ${index + 1} 段 · 10 秒`, shot.visual, '', ...shot.dialogueTimeline.map(line => `- ${line.start}–${line.end}s ${line.speaker}：${line.text}`), '', '### 本地视频分镜提示词', shot.musePrompt, ''].join('\n'))].join('\n');
     }
 
     document.addEventListener('click', async event => {
@@ -284,6 +303,17 @@
     });
 
     document.addEventListener('change', async event => {
+      const workflowSelect = event.target.closest('[data-workflow-drama]');
+      if (workflowSelect) {
+        try {
+          const result = await postJson(`/api/dramas/${workflowSelect.dataset.workflowDrama}/workflow`, { stage: workflowSelect.dataset.workflowStage, status: workflowSelect.value }, 'PATCH');
+          state.dramas = state.dramas.map(drama => drama.id === result.drama.id ? result.drama : drama);
+          if (state.draft && state.draft.id === result.drama.id) state.draft = result.drama;
+          renderWorkflow();
+          toast('协作状态已更新');
+        } catch (error) { toast(error.message); }
+        return;
+      }
       const select = event.target.closest('[data-lead-stage]');
       if (!select) return;
       try { await postJson(`/api/leads/${select.dataset.leadStage}`, { stage: select.value }, 'PATCH'); await loadAll(); toast('线索阶段已更新'); } catch (error) { toast(error.message); }
