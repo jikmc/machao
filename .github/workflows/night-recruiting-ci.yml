@@ -1,0 +1,35 @@
+name: Night Recruiting CI
+
+on:
+  pull_request:
+    paths:
+      - 'night-recruiting/**'
+      - '.github/workflows/night-recruiting-ci.yml'
+  push:
+    branches:
+      - main
+    paths:
+      - 'night-recruiting/**'
+      - '.github/workflows/night-recruiting-ci.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test night recruiting studio
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: night-recruiting
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check server syntax
+        run: node --check server.js
+      - name: Run API tests
+        run: node --test test/server.test.js
